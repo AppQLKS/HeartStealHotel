@@ -69,6 +69,17 @@ rồi chạy `npm run db:deploy -w apps/backend` và `npm run db:seed -w apps/ba
 npm test     # test e2e backend (Vitest + Supertest) trên CSDL trong DATABASE_URL
 ```
 
+## Xác thực & phân quyền (JWT + RBAC)
+
+- **Khách:** `POST /api/auth/guest { code }` bằng mã phòng 6 ký tự → JWT khách. Token hết hiệu lực ngay khi
+  trả phòng hoặc khi lễ tân đổi mã phòng (so `codeVersion` của lượt lưu trú).
+- **Nhân viên:** `POST /api/auth/staff { login, password }` bằng mã nhân viên hoặc email → JWT 12 giờ. Token hết
+  hiệu lực khi đổi mật khẩu, bị khoá hoặc đổi bộ phận (so `tokenVersion`).
+- Sai 5 lần trong 5 phút thì khoá 5 phút. Đăng xuất thu hồi đúng token đó (bảng `revoked_tokens`).
+- Route khai báo quyền bằng decorator: `@StaffAuth()` (mọi nhân viên), `@StaffAuth(Department.MANAGER)`
+  (chỉ quản lý), `@GuestAuth()` (khách). Không gắn decorator thì route là công khai.
+- `JWT_SECRET` trong `apps/backend/.env` phải dài ít nhất 32 ký tự (xem `.env.example`).
+
 ## Tài khoản demo (sau khi seed)
 
 **Khách:** mã phòng `A8K-92P` (phòng 305) hoặc `X7M-41Q` (phòng 204).

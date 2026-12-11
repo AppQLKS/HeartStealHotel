@@ -1,0 +1,71 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Logo } from '../../components/Logo';
+import { useAuth } from '../../lib/auth';
+import { LanguageSwitch, useI18n } from '../../lib/i18n';
+import { colors, radius, space, type } from '../../lib/theme';
+
+/** Trang chủ của khách. Các thẻ dịch vụ (đặt món, dọn phòng, chatbot, trả phòng) thêm ở các phần sau. */
+export default function Home() {
+  const { session, logout } = useAuth();
+  const { t, fmtDate } = useI18n();
+  if (!session) return null;
+  const { guest, room, stay } = session;
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.topRow}>
+          <Logo size={44} mark={24} />
+          <LanguageSwitch />
+        </View>
+
+        <View style={styles.hero}>
+          <Text style={styles.room}>
+            {t('common.room', { n: room.number })} · {room.type}
+          </Text>
+          <Text style={styles.title}>{t('home.greeting', { name: guest.name.split(' ')[0] })}</Text>
+          <Text style={styles.muted}>
+            {t('home.stay', {
+              checkIn: fmtDate(stay.checkIn),
+              checkOut: fmtDate(stay.checkOut),
+              guests: t(guest.guests > 1 ? 'home.guests' : 'home.guest', { n: guest.guests }),
+            })}
+          </Text>
+        </View>
+
+        <View style={styles.card}>
+          <MaterialIcons name="construction" size={22} color={colors.secondary} />
+          <Text style={styles.cardText}>{t('home.comingSoon')}</Text>
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={logout} style={({ pressed }) => [styles.signOut, pressed && { opacity: 0.7 }]}>
+          <MaterialIcons name="logout" size={18} color={colors.onSurfaceVariant} />
+          <Text style={styles.signOutText}>{t('common.signOut')}</Text>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.surface },
+  scroll: { padding: space.page, gap: space.xxl },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  hero: { gap: space.xs },
+  room: { ...type.labelMd, color: colors.secondary, textTransform: 'uppercase', letterSpacing: 1.5 },
+  title: { ...type.headline, color: colors.onSurface },
+  muted: { ...type.bodyMd, color: colors.onSurfaceVariant },
+  card: {
+    flexDirection: 'row',
+    gap: space.md,
+    alignItems: 'flex-start',
+    backgroundColor: colors.secondaryContainer,
+    borderRadius: radius.lg,
+    padding: space.lg,
+  },
+  cardText: { ...type.bodyMd, color: colors.onSurface, flex: 1 },
+  signOut: { flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center', paddingVertical: space.md },
+  signOutText: { ...type.titleSm, color: colors.onSurfaceVariant },
+});
