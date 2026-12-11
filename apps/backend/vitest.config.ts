@@ -10,6 +10,7 @@ export default defineConfig({
     include: ['test/**/*.spec.ts'],
     setupFiles: ['dotenv/config'],
     fileParallelism: false,
+    isolate: false,
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },

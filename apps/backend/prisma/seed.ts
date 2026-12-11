@@ -1,11 +1,11 @@
 // Dữ liệu mẫu (khớp với AppQLKS): 24 phòng, khách đang ở, thực đơn, nhân viên demo, hàng đợi yêu cầu.
 // Chạy: npm run db:seed -w apps/backend  (xoá dữ liệu cũ rồi nạp lại)
 import 'dotenv/config';
+import { pathToFileURL } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, Department, RequestStatus, RequestType, RoomStatus } from '../src/generated/prisma/client.js';
 import { hashPassword } from '../src/common/passwords.js';
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const DEMO_STAFF_PASSWORD = process.env.DEMO_STAFF_PASSWORD || 'shift2026';
 
 const day = (offset: number) => {
@@ -83,7 +83,8 @@ const REQUESTS: ReqRow[] = [
   { id: 305, room: '305', type: HOUSEKEEPING, title: 'Clean Room Now', items: [{ name: 'Full room tidying & bed making', qty: 1 }, { name: 'Mineral Water bottles', qty: 2 }, { name: 'Fresh Bath Towels', qty: 2 }], note: 'Please knock softly, baby sleeping.', status: IN_PROGRESS, assignedTo: 'HK-04', ago: 6 },
 ];
 
-async function main() {
+/** Xoá dữ liệu cũ rồi nạp dữ liệu mẫu. Test e2e gọi hàm này trước mỗi file test. */
+export async function seedDatabase(prisma: PrismaClient, { quiet = false } = {}) {
   // Xoá theo thứ tự phụ thuộc
   await prisma.requestHistory.deleteMany();
   await prisma.requestItem.deleteMany();
@@ -92,6 +93,7 @@ async function main() {
   await prisma.room.deleteMany();
   await prisma.menuItem.deleteMany();
   await prisma.staff.deleteMany();
+  await prisma.revokedToken.deleteMany();
 
   const passwordHash = hashPassword(DEMO_STAFF_PASSWORD);
   await prisma.staff.createMany({ data: STAFF.map((s) => ({ ...s, passwordHash })) });
@@ -146,12 +148,16 @@ async function main() {
     `SELECT setval(pg_get_serial_sequence('service_requests', 'id'), (SELECT MAX(id) FROM service_requests))`,
   );
 
-  console.log(`Seeded ${ROOMS.length} rooms, ${stayByRoom.size} stays, ${MENU.length} dishes, ${STAFF.length} staff, ${REQUESTS.length} requests.`);
+  if (!quiet) console.log(`Seeded ${ROOMS.length} rooms, ${stayByRoom.size} stays, ${MENU.length} dishes, ${STAFF.length} staff, ${REQUESTS.length} requests.`);
 }
 
-main()
-  .catch((err) => {
-    console.error(err);
-    process.exitCode = 1;
-  })
-  .finally(() => prisma.$disconnect());
+// Chạy trực tiếp: npm run db:seed
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+  seedDatabase(prisma)
+    .catch((err) => {
+      console.error(err);
+      process.exitCode = 1;
+    })
+    .finally(() => prisma.$disconnect());
+}

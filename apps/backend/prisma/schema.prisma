@@ -166,3 +166,12 @@ model RequestHistory {
   @@index([requestId])
   @@map("request_history")
 }
+
+/// JWT đã đăng xuất (theo jti) – guard từ chối token có jti nằm ở đây. Dòng hết hạn được dọn định kỳ.
+model RevokedToken {
+  jti       String   @id
+  expiresAt DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
