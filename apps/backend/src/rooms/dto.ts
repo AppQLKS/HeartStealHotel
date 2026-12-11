@@ -37,6 +37,15 @@ export class RoomDto {
   stay: RoomStayDto | null;
 }
 
+export class CheckOutResultDto {
+  @ApiProperty({ example: '101' }) number: string;
+  @ApiProperty({ enum: RoomStatus, example: RoomStatus.CLEANING }) status: RoomStatus;
+  @ApiProperty({ example: 'Arthur Pendelton' }) guestName: string;
+  @ApiProperty({ example: '2026-12-12T10:30:00.000Z' }) checkedOutAt: string;
+  @ApiProperty({ example: 0, description: 'Số yêu cầu còn mở bị huỷ do khách đã trả phòng' }) cancelledRequests: number;
+  @ApiProperty({ example: 413, description: 'Việc dọn phòng (turnover) giao cho buồng phòng' }) turnoverRequestId: number;
+}
+
 export class AccessCodeDto {
   @ApiProperty({ example: 'K4R-92B' }) accessCode: string;
 }
