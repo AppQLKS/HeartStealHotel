@@ -1,4 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '../../components/Logo';
@@ -6,7 +7,7 @@ import { useAuth } from '../../lib/auth';
 import { LanguageSwitch, useI18n } from '../../lib/i18n';
 import { colors, radius, space, type } from '../../lib/theme';
 
-/** Trang chủ của khách. Các thẻ dịch vụ (đặt món, dọn phòng, chatbot, trả phòng) thêm ở các phần sau. */
+/** Trang chủ của khách: lối vào các dịch vụ. Đặt món, chatbot, trả phòng thêm ở các phần sau. */
 export default function Home() {
   const { session, logout } = useAuth();
   const { t, fmtDate } = useI18n();
@@ -34,6 +35,21 @@ export default function Home() {
             })}
           </Text>
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/housekeeping')}
+          style={({ pressed }) => [styles.service, pressed && { opacity: 0.85 }]}
+        >
+          <View style={styles.serviceIcon}>
+            <MaterialIcons name="cleaning-services" size={24} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.serviceTitle}>{t('home.housekeeping')}</Text>
+            <Text style={styles.serviceSub}>{t('home.housekeepingSub')}</Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={22} color={colors.outline} />
+        </Pressable>
 
         <View style={styles.card}>
           <MaterialIcons name="construction" size={22} color={colors.secondary} />
@@ -66,6 +82,19 @@ const styles = StyleSheet.create({
     padding: space.lg,
   },
   cardText: { ...type.bodyMd, color: colors.onSurface, flex: 1 },
+  service: {
+    flexDirection: 'row',
+    gap: space.md,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLowest,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    padding: space.lg,
+  },
+  serviceIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.primaryContainer, alignItems: 'center', justifyContent: 'center' },
+  serviceTitle: { ...type.titleSm, color: colors.onSurface },
+  serviceSub: { ...type.bodySm, color: colors.onSurfaceVariant },
   signOut: { flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center', paddingVertical: space.md },
   signOutText: { ...type.titleSm, color: colors.onSurfaceVariant },
 });

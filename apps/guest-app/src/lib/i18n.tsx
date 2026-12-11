@@ -2,7 +2,8 @@ import { getLocales } from 'expo-localization';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { en, vi, type MessageKey } from './locales';
+import type { ApiError } from './api';
+import { en, serverErrorPatternsVi, serverErrorVi, vi, type MessageKey } from './locales';
 import { colors, radius, type } from './theme';
 
 export type Lang = 'en' | 'vi';
@@ -20,6 +21,10 @@ interface I18nValue {
   setLang: (lang: Lang) => void;
   t: (key: MessageKey, vars?: Vars) => string;
   fmtDate: (isoDate: string, opts?: Intl.DateTimeFormatOptions) => string;
+  /** Giờ:phút theo giờ máy của một thời điểm ISO. */
+  fmtTime: (iso: string) => string;
+  /** Thông báo lỗi API cho khách: server trả tiếng Anh, dịch sang tiếng Việt khi cần. */
+  apiError: (e: unknown) => string;
 }
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -43,7 +48,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     // Ngày dạng YYYY-MM-DD: hiển thị theo ngày đó, không lệch múi giờ
     const fmtDate = (isoDate: string, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }) =>
       new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(LOCALES[lang], { timeZone: 'UTC', ...opts });
-    return { lang, setLang, t, fmtDate };
+    const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString(LOCALES[lang], { hour: '2-digit', minute: '2-digit', hour12: false });
+    const apiError = (e: unknown) => {
+      const err = e as Partial<ApiError>;
+      if (!err?.status) return t('error.network');
+      const message = err.message ?? '';
+      if (err.status >= 500 || !message) return t('error.generic');
+      if (lang !== 'vi') return message;
+      if (serverErrorVi[message]) return serverErrorVi[message];
+      for (const [pattern, text] of serverErrorPatternsVi) if (pattern.test(message)) return message.replace(pattern, text);
+      return message;
+    };
+    return { lang, setLang, t, fmtDate, fmtTime, apiError };
   }, [lang, setLang]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
