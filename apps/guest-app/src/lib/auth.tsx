@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { api, setAuthToken, setUnauthorizedHandler } from './api';
 
 export interface GuestSession {
@@ -57,6 +58,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     })();
   }, [update]);
+
+  // Quay lại app: hỏi lại server, để khách vừa trả phòng / bị đổi mã được đăng xuất ngay (401 -> unauthorized handler)
+  const signedIn = !!session;
+  useEffect(() => {
+    if (!signedIn) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') api('/me').catch(() => {});
+    });
+    return () => sub.remove();
+  }, [signedIn]);
 
   const login = async (code: string) => {
     const data = await api<GuestSession>('/auth/guest', { method: 'POST', json: { code } });

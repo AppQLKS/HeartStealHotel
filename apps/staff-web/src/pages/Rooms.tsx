@@ -98,12 +98,27 @@ function DrawerShell({ room, badge, badgeTone, onClose, children }: { room: Room
   );
 }
 
-/** Phòng có khách: thông tin lưu trú + mã cửa (chỉ Lễ tân / Quản lý thấy mã và đổi mã). */
-function StayDrawer({ room, refreshKey, justCheckedIn, onClose }: { room: Room; refreshKey: unknown; justCheckedIn: boolean; onClose: () => void }) {
+/** Phòng có khách: thông tin lưu trú + mã cửa (chỉ Lễ tân / Quản lý thấy mã, đổi mã và trả phòng). */
+function StayDrawer({
+  room,
+  refreshKey,
+  justCheckedIn,
+  canCheckOut,
+  onClose,
+  onCheckedOut,
+}: {
+  room: Room;
+  refreshKey: unknown;
+  justCheckedIn: boolean;
+  canCheckOut: boolean;
+  onClose: () => void;
+  onCheckedOut: (number: string) => void;
+}) {
   const { t, fmtDate, apiError } = useI18n();
   const [detail, setDetail] = useState<Room | null>(null);
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState(false);
+  const [checkingOut, setCheckingOut] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -135,6 +150,20 @@ function StayDrawer({ room, refreshKey, justCheckedIn, onClose }: { room: Room; 
       setNotice({ tone: 'ok', text: t('room.regenerated') });
     } catch (e) {
       setNotice({ tone: 'error', text: apiError(e) });
+    }
+  };
+
+  /** Trả phòng (SCRUM-48): đóng lượt lưu trú, khách bị đăng xuất, phòng chuyển Cần dọn. */
+  const checkOut = async () => {
+    if (!window.confirm(t('room.checkoutConfirm', { number: room.number, name: stay.guestName }))) return;
+    setNotice(null);
+    setCheckingOut(true);
+    try {
+      await api(`/rooms/${room.number}/checkout`, { method: 'POST' });
+      onCheckedOut(room.number);
+    } catch (e) {
+      setNotice({ tone: 'error', text: apiError(e) });
+      setCheckingOut(false);
     }
   };
 
@@ -194,6 +223,13 @@ function StayDrawer({ room, refreshKey, justCheckedIn, onClose }: { room: Room; 
           </p>
         )}
       </div>
+
+      {canCheckOut && (
+        <button type="button" onClick={checkOut} disabled={checkingOut} className={`w-full ${primaryButton}`}>
+          <Icon name="logout" className="text-[18px]" />
+          <span className="text-label-lg">{checkingOut ? t('room.checkoutBusy') : t('room.checkout')}</span>
+        </button>
+      )}
     </DrawerShell>
   );
 }
@@ -301,6 +337,7 @@ export default function Rooms() {
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null); // phòng vừa nhận -> nhắc đưa mã cửa cho khách
+  const [checkedOut, setCheckedOut] = useState<string | null>(null); // phòng vừa trả -> báo đã giao dọn phòng
   const canCheckIn = me.department === 'RECEPTION' || me.department === 'MANAGER';
 
   const load = useCallback(() => {
@@ -319,6 +356,7 @@ export default function Rooms() {
   const open = current && canOpen(current) ? current : null;
   const select = (number: string | null) => {
     setFresh(null);
+    setCheckedOut(null);
     setSelected(number);
   };
   const count = (s: RoomStatus) => rooms?.filter((r) => r.status === s).length ?? 0;
@@ -352,6 +390,12 @@ export default function Rooms() {
             {error}
           </p>
         )}
+        {checkedOut && (
+          <p role="status" className="flex items-start gap-2 p-gutter-md rounded bg-emerald-tint text-on-emerald-tint text-body-sm">
+            <Icon name="check_circle" className="text-[18px] shrink-0" />
+            {t('room.checkedOut', { number: checkedOut })}
+          </p>
+        )}
         {!rooms && !error && <p className="text-body-sm text-on-surface-variant">{t('common.loading')}</p>}
         {rooms && (
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 2xl:grid-cols-8 gap-gutter-md">
@@ -362,7 +406,20 @@ export default function Rooms() {
         )}
       </div>
 
-      {open?.status === 'OCCUPIED' && <StayDrawer room={open} refreshKey={rooms} justCheckedIn={fresh === open.number} onClose={() => select(null)} />}
+      {open?.status === 'OCCUPIED' && (
+        <StayDrawer
+          room={open}
+          refreshKey={rooms}
+          justCheckedIn={fresh === open.number}
+          canCheckOut={canCheckIn}
+          onClose={() => select(null)}
+          onCheckedOut={(number) => {
+            select(null);
+            setCheckedOut(number);
+            load();
+          }}
+        />
+      )}
       {open?.status === 'VACANT' && (
         <CheckInDrawer
           room={open}

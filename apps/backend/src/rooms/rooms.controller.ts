@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentStaff, StaffAuth } from '../auth/decorators.js';
 import { Department, type Staff } from '../generated/prisma/client.js';
-import { AccessCodeDto, CheckInDto, RoomDto } from './dto.js';
+import { AccessCodeDto, CheckInDto, CheckOutResultDto, RoomDto } from './dto.js';
 import { RoomsService } from './rooms.service.js';
 
 @ApiTags('rooms')
@@ -34,6 +34,19 @@ export class RoomsController {
   @ApiConflictResponse({ description: 'Phòng đang có khách hoặc chưa dọn' })
   checkIn(@Param('number') number: string, @Body() body: CheckInDto, @CurrentStaff() actor: Staff) {
     return this.rooms.checkIn(number, body, actor);
+  }
+
+  @Post(':number/checkout')
+  @HttpCode(200)
+  @StaffAuth(Department.RECEPTION, Department.MANAGER)
+  @ApiOperation({
+    summary: 'Trả phòng (check-out)',
+    description: 'Đóng lượt lưu trú, vô hiệu mã phòng và mọi phiên khách, phòng chuyển Cần dọn và tạo việc dọn cho buồng phòng (SCRUM-48).',
+  })
+  @ApiOkResponse({ type: CheckOutResultDto })
+  @ApiNotFoundResponse({ description: 'Phòng không tồn tại hoặc không có khách' })
+  checkOut(@Param('number') number: string, @CurrentStaff() actor: Staff) {
+    return this.rooms.checkOut(number, actor);
   }
 
   @Post(':number/code')

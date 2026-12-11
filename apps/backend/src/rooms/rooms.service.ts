@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { formatCode, isoDate } from '../auth/presenters.js';
-import { Department, Prisma, RoomStatus, type Room, type Staff, type Stay } from '../generated/prisma/client.js';
+import { Department, Prisma, RequestStatus, RequestType, RoomStatus, type Room, type Staff, type Stay } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CheckInDto } from './dto.js';
 
@@ -116,6 +116,62 @@ export class RoomsService {
         throw e;
       }
     }
+  }
+
+  /**
+   * Trả phòng (SCRUM-48), chạy trong một transaction:
+   *  1. Đóng lượt lưu trú, xoá mã phòng -> mã cũ không đăng nhập được, mọi token khách hết hiệu lực
+   *  2. Huỷ các yêu cầu còn mở của lượt lưu trú này
+   *  3. Phòng chuyển sang Cần dọn và tạo việc dọn phòng (turnover) cho buồng phòng
+   * Hoá đơn (folio) do SCRUM-33 làm.
+   */
+  async checkOut(number: string, actor: Staff) {
+    await this.requireRoom(number);
+    const at = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const stay = await tx.stay.findFirst({ where: { roomNumber: number, active: true } });
+      if (!stay) throw new NotFoundException('No active stay in this room.');
+      // Chỉ đóng khi lượt còn mở: chặn hai lễ tân trả phòng cùng lúc
+      const closed = await tx.stay.updateMany({
+        where: { id: stay.id, active: true },
+        data: { active: false, accessCode: null, checkoutRequested: false, checkedOutAt: at, checkedOutById: actor.id },
+      });
+      if (!closed.count) throw new NotFoundException('No active stay in this room.');
+
+      const open = await tx.serviceRequest.findMany({
+        where: { stayId: stay.id, status: { in: [RequestStatus.PENDING, RequestStatus.IN_PROGRESS] } },
+        select: { id: true },
+      });
+      if (open.length) {
+        await tx.serviceRequest.updateMany({ where: { id: { in: open.map((r) => r.id) } }, data: { status: RequestStatus.CANCELLED } });
+        await tx.requestHistory.createMany({
+          data: open.map((r) => ({ requestId: r.id, status: RequestStatus.CANCELLED, at, byId: actor.id, reason: 'Guest checked out' })),
+        });
+      }
+
+      await tx.room.update({ where: { number }, data: { status: RoomStatus.CLEANING } });
+      const turnover = await tx.serviceRequest.create({
+        data: {
+          roomNumber: number,
+          stayId: stay.id,
+          type: RequestType.HOUSEKEEPING,
+          kind: 'turnover',
+          title: 'Turnover clean',
+          note: `Checked out by ${actor.name}`,
+          items: { create: [{ name: 'Full Linen & Bath Reset', qty: 1 }] },
+          history: { create: { status: RequestStatus.PENDING, at } },
+        },
+      });
+
+      return {
+        number,
+        status: RoomStatus.CLEANING,
+        guestName: stay.guestName,
+        checkedOutAt: at.toISOString(),
+        cancelledRequests: open.length,
+        turnoverRequestId: turnover.id,
+      };
+    });
   }
 
   private canSeeCode(actor: Staff) {
