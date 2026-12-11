@@ -1,13 +1,14 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
+import { GuestRequestsModule } from './guest-requests/guest-requests.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RoomsModule } from './rooms/rooms.module.js';
 import { StaffModule } from './staff/staff.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, cache: true }), PrismaModule, AuthModule, StaffModule, RoomsModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true, cache: true }), PrismaModule, AuthModule, StaffModule, RoomsModule, GuestRequestsModule],
   controllers: [HealthController],
 })
 export class AppModule {}
