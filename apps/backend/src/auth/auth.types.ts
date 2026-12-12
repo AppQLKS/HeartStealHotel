@@ -23,8 +23,8 @@ export interface GuestJwtPayload {
 
 export type JwtPayload = StaffJwtPayload | GuestJwtPayload;
 
-/** Yêu cầu xác thực gắn lên route bằng @StaffAuth() / @GuestAuth(). */
-export type AuthRequirement = { kind: 'staff'; departments: Department[] } | { kind: 'guest' };
+/** Yêu cầu xác thực gắn lên route bằng @StaffAuth() / @GuestAuth() / @AnyAuth(). */
+export type AuthRequirement = { kind: 'staff'; departments: Department[] } | { kind: 'guest' } | { kind: 'any' };
 
 export type GuestStay = Stay & { room: Room };
 

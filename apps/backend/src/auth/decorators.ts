@@ -31,6 +31,17 @@ export function GuestAuth() {
   );
 }
 
+/** Route cho cả nhân viên và khách đang lưu trú (ví dụ: đọc thực đơn). */
+export function AnyAuth() {
+  const requirement: AuthRequirement = { kind: 'any' };
+  return applyDecorators(
+    SetMetadata(AUTH_KEY, requirement),
+    ApiBearerAuth('staff'),
+    ApiBearerAuth('guest'),
+    ApiUnauthorizedResponse({ description: 'Thiếu hoặc hết hạn token nhân viên / khách' }),
+  );
+}
+
 /** Nhân viên đang đăng nhập (route có @StaffAuth). */
 export const CurrentStaff = createParamDecorator((_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthedRequest>().staff);
 

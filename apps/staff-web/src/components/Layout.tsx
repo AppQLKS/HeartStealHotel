@@ -17,6 +17,7 @@ interface NavItem {
 export const NAV: NavItem[] = [
   { to: '/rooms', label: 'nav.rooms', icon: 'grid_view' },
   { to: '/kitchen', label: 'nav.kitchen', icon: 'restaurant' },
+  { to: '/menu', label: 'nav.menu', icon: 'menu_book', roles: ['MANAGER', 'RECEPTION'] },
   { to: '/housekeeping', label: 'nav.housekeeping', icon: 'cleaning_services' },
   { to: '/knowledge', label: 'nav.knowledge', icon: 'auto_awesome' },
   { to: '/analytics', label: 'nav.analytics', icon: 'bar_chart', roles: ['MANAGER'] },

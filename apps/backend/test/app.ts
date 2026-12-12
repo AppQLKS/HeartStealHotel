@@ -31,6 +31,7 @@ export function client(app: INestApplication) {
     get: (path: string, token?: string) => http().get(`/api${path}`).set(auth(token)),
     post: (path: string, body: object = {}, token?: string) => http().post(`/api${path}`).set(auth(token)).send(body),
     patch: (path: string, body: object = {}, token?: string) => http().patch(`/api${path}`).set(auth(token)).send(body),
+    delete: (path: string, token?: string) => http().delete(`/api${path}`).set(auth(token)),
     staffToken: async (login = 'RC-01', password = 'shift2026') =>
       (await http().post('/api/auth/staff').send({ login, password }).expect(201)).body.token as string,
     guestToken: async (code: string) => (await http().post('/api/auth/guest').send({ code }).expect(201)).body.token as string,
