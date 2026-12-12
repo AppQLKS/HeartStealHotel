@@ -16,9 +16,9 @@ interface NavItem {
 // Menu theo vai trò (RBAC phía giao diện; server vẫn kiểm tra quyền ở từng API)
 export const NAV: NavItem[] = [
   { to: '/rooms', label: 'nav.rooms', icon: 'grid_view' },
-  { to: '/kitchen', label: 'nav.kitchen', icon: 'restaurant' },
+  { to: '/kitchen', label: 'nav.kitchen', icon: 'restaurant', roles: ['KITCHEN', 'RECEPTION', 'MANAGER'] },
   { to: '/menu', label: 'nav.menu', icon: 'menu_book', roles: ['MANAGER', 'RECEPTION'] },
-  { to: '/housekeeping', label: 'nav.housekeeping', icon: 'cleaning_services' },
+  { to: '/housekeeping', label: 'nav.housekeeping', icon: 'cleaning_services', roles: ['HOUSEKEEPING', 'RECEPTION', 'MANAGER'] },
   { to: '/knowledge', label: 'nav.knowledge', icon: 'auto_awesome' },
   { to: '/analytics', label: 'nav.analytics', icon: 'bar_chart', roles: ['MANAGER'] },
   { to: '/staff', label: 'nav.staff', icon: 'badge', roles: ['MANAGER'] },
