@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { RequireRole, RequireStaff } from './auth';
 import Layout from './components/Layout';
 import Login from './pages/Login';
+import Menu from './pages/Menu';
 import Placeholder from './pages/Placeholder';
 import Rooms from './pages/Rooms';
 import StaffAccounts from './pages/StaffAccounts';
@@ -21,6 +22,14 @@ export default function App() {
         {/* Các màn hình dưới đây được chuyển ở các phần sau */}
         <Route path="/rooms" element={<Rooms />} />
         <Route path="/kitchen" element={<Placeholder titleKey="nav.kitchen" part="feature/room-service" />} />
+        <Route
+          path="/menu"
+          element={
+            <RequireRole roles={['MANAGER', 'RECEPTION']}>
+              <Menu />
+            </RequireRole>
+          }
+        />
         <Route path="/housekeeping" element={<Placeholder titleKey="nav.housekeeping" part="feature/housekeeping-dispatch" />} />
         <Route path="/knowledge" element={<Placeholder titleKey="nav.knowledge" part="feature/ai-chatbot" />} />
         <Route
