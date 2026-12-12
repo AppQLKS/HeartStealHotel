@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import Login from './pages/Login';
 import Menu from './pages/Menu';
 import Placeholder from './pages/Placeholder';
+import Queue from './pages/Queue';
 import Rooms from './pages/Rooms';
 import StaffAccounts from './pages/StaffAccounts';
 
@@ -21,7 +22,14 @@ export default function App() {
         <Route index element={<Navigate to="/rooms" replace />} />
         {/* Các màn hình dưới đây được chuyển ở các phần sau */}
         <Route path="/rooms" element={<Rooms />} />
-        <Route path="/kitchen" element={<Placeholder titleKey="nav.kitchen" part="feature/room-service" />} />
+        <Route
+          path="/kitchen"
+          element={
+            <RequireRole roles={['KITCHEN', 'RECEPTION', 'MANAGER']}>
+              <Queue department="KITCHEN" />
+            </RequireRole>
+          }
+        />
         <Route
           path="/menu"
           element={
@@ -30,7 +38,14 @@ export default function App() {
             </RequireRole>
           }
         />
-        <Route path="/housekeeping" element={<Placeholder titleKey="nav.housekeeping" part="feature/housekeeping-dispatch" />} />
+        <Route
+          path="/housekeeping"
+          element={
+            <RequireRole roles={['HOUSEKEEPING', 'RECEPTION', 'MANAGER']}>
+              <Queue department="HOUSEKEEPING" />
+            </RequireRole>
+          }
+        />
         <Route path="/knowledge" element={<Placeholder titleKey="nav.knowledge" part="feature/ai-chatbot" />} />
         <Route
           path="/analytics"
