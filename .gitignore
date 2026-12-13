@@ -1,0 +1,30 @@
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+.vscode/
+.idea/
+.claude/
+
+# Biến môi trường thật – chỉ commit file .example
+.env
+.env.*
+!.env.example
+
+# Prisma client sinh tự động
+apps/backend/src/generated/
+
+# Postgres nhúng dùng khi phát triển
+apps/backend/.pgdata/
+
+# Expo / React Native
+apps/guest-app/.expo/
+apps/guest-app/android/
+apps/guest-app/ios/
+apps/guest-app/web-build/
+*.apk
+*.aab
+google-services.json
+*.tsbuildinfo

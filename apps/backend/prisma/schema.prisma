@@ -1,0 +1,177 @@
+// Mô hình dữ liệu HeartStealHotel (PostgreSQL trên Neon).
+// Đổi schema -> `npm run db:migrate -w apps/backend -- --name <ten>` để tạo migration mới.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoomStatus {
+  VACANT // trống, sẵn sàng nhận khách
+  OCCUPIED // đang có khách
+  CLEANING // chờ dọn sau trả phòng
+}
+
+enum Department {
+  RECEPTION
+  KITCHEN
+  HOUSEKEEPING
+  MANAGER
+}
+
+enum RequestType {
+  FOOD // -> bếp
+  HOUSEKEEPING // -> buồng phòng
+  AMENITY // -> buồng phòng
+}
+
+enum RequestStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Room {
+  number   String     @id
+  floor    Int
+  type     String
+  status   RoomStatus @default(VACANT)
+  stays    Stay[]
+  requests ServiceRequest[]
+
+  @@map("rooms")
+}
+
+model Staff {
+  id           String     @id // RC-01, KT-02, HK-04, MG-01...
+  name         String
+  email        String     @unique
+  department   Department
+  passwordHash String     @map("password_hash")
+  active       Boolean    @default(true)
+  /// Tăng lên khi đổi mật khẩu / khoá tài khoản -> mọi JWT cũ hết hiệu lực
+  tokenVersion Int        @default(0) @map("token_version")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  assigned       ServiceRequest[] @relation("AssignedRequests")
+  history        RequestHistory[]
+  checkIns       Stay[]           @relation("CheckedInBy")
+  checkOuts      Stay[]           @relation("CheckedOutBy")
+
+  @@map("staff")
+}
+
+/// Lượt lưu trú (stay session): nhận phòng tạo lượt + mã phòng 6 ký tự, trả phòng đóng lượt và vô hiệu mã.
+model Stay {
+  id                  String    @id @default(uuid())
+  roomNumber          String    @map("room_number")
+  room                Room      @relation(fields: [roomNumber], references: [number])
+  guestName           String    @map("guest_name")
+  guests              Int
+  checkIn             DateTime  @map("check_in") @db.Date
+  checkOut            DateTime  @map("check_out") @db.Date
+  /// Mã phòng động 6 ký tự (hiển thị XXX-XXX); null khi đã trả phòng
+  accessCode          String?   @unique @map("access_code")
+  /// Tăng khi lễ tân đổi mã -> phiên khách cũ hết hiệu lực
+  codeVersion         Int       @default(0) @map("code_version")
+  active              Boolean   @default(true)
+  checkoutRequested   Boolean   @default(false) @map("checkout_requested")
+  checkoutRequestedAt DateTime? @map("checkout_requested_at")
+  startedAt           DateTime  @default(now()) @map("started_at")
+  checkedInById       String?   @map("checked_in_by")
+  checkedInBy         Staff?    @relation("CheckedInBy", fields: [checkedInById], references: [id])
+  checkedOutAt        DateTime? @map("checked_out_at")
+  checkedOutById      String?   @map("checked_out_by")
+  checkedOutBy        Staff?    @relation("CheckedOutBy", fields: [checkedOutById], references: [id])
+  /// Hoá đơn chốt lúc trả phòng
+  finalFolio          Json?     @map("final_folio")
+
+  requests ServiceRequest[]
+
+  @@index([roomNumber, active])
+  @@map("stays")
+}
+
+model MenuItem {
+  id          String   @id
+  name        String
+  description String
+  price       Decimal  @db.Decimal(10, 2)
+  prepMinutes Int      @map("prep_minutes")
+  category    String // breakfast | local | drinks
+  image       String?
+  available   Boolean  @default(true)
+
+  @@map("menu_items")
+}
+
+/// Yêu cầu dịch vụ (đơn đồ ăn, dọn phòng, tiện nghi) – hiển thị dạng REQ-<id>
+model ServiceRequest {
+  id           Int           @id @default(autoincrement())
+  roomNumber   String        @map("room_number")
+  room         Room          @relation(fields: [roomNumber], references: [number])
+  stayId       String?       @map("stay_id")
+  stay         Stay?         @relation(fields: [stayId], references: [id])
+  type         RequestType
+  /// 'turnover' = dọn phòng sau trả phòng: làm xong thì phòng về Trống
+  kind         String?
+  title        String
+  note         String?
+  status       RequestStatus @default(PENDING)
+  assignedToId String?       @map("assigned_to")
+  assignedTo   Staff?        @relation("AssignedRequests", fields: [assignedToId], references: [id])
+  scheduledFor DateTime?     @map("scheduled_for")
+  claimedAt    DateTime?     @map("claimed_at")
+  completedAt  DateTime?     @map("completed_at")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  items   RequestItem[]
+  history RequestHistory[]
+
+  @@index([status, type])
+  @@index([roomNumber, createdAt])
+  @@map("service_requests")
+}
+
+model RequestItem {
+  id         Int            @id @default(autoincrement())
+  requestId  Int            @map("request_id")
+  request    ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  menuItemId String?        @map("menu_item_id")
+  amenity    String?
+  name       String
+  qty        Int
+  /// Giá tại thời điểm đặt (lấy từ thực đơn ở server)
+  price      Decimal?       @db.Decimal(10, 2)
+
+  @@map("request_items")
+}
+
+model RequestHistory {
+  id        Int            @id @default(autoincrement())
+  requestId Int            @map("request_id")
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  status    RequestStatus
+  at        DateTime       @default(now())
+  byId      String?        @map("by_staff")
+  by        Staff?         @relation(fields: [byId], references: [id])
+  reason    String?
+
+  @@index([requestId])
+  @@map("request_history")
+}
+
+/// JWT đã đăng xuất (theo jti) – guard từ chối token có jti nằm ở đây. Dòng hết hạn được dọn định kỳ.
+model RevokedToken {
+  jti       String   @id
+  expiresAt DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
