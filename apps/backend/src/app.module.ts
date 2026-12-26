@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
+import { validateEnvironment } from './environment.js';
 import { GuestRequestsModule } from './guest-requests/guest-requests.module.js';
 import { HealthController } from './health/health.controller.js';
 import { MenuModule } from './menu/menu.module.js';
@@ -11,7 +12,10 @@ import { StaffModule } from './staff/staff.module.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, cache: true }),
+    ConfigModule.forRoot({
+      isGlobal: true, cache: true, validate: validateEnvironment,
+      ignoreEnvFile: process.env.NODE_ENV === 'production',
+    }),
     PrismaModule,
     AuthModule,
     StaffModule,

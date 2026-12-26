@@ -20,6 +20,8 @@
     "react-native-svg": "15.16.0"
   },
   "devDependencies": {
+    "eslint": "^9",
+    "eslint-config-expo": "~58.0.4",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },
@@ -30,7 +32,8 @@
     "typecheck": "tsc --noEmit",
     "doctor": "expo-doctor",
     "eas:preview": "eas build -p android --profile preview",
-    "eas:production": "eas build -p android --profile production"
+    "eas:production": "eas build -p android --profile production",
+    "lint": "expo lint"
   },
   "private": true
 }
