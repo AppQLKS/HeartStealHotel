@@ -44,7 +44,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && sentToken) onUnauthorized();
+    if (res.status === 401 && sentToken && sentToken === token) onUnauthorized();
     throw new ApiError(res.status, body.error ?? `HTTP ${res.status}`);
   }
   return body as T;

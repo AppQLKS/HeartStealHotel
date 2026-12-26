@@ -36,6 +36,18 @@ export default function Home() {
           </Text>
         </View>
 
+        <Pressable accessibilityRole="button" onPress={() => router.push('/tracking')}
+          style={({ pressed }) => [styles.service, pressed && { opacity: 0.85 }]}>
+          <View style={styles.serviceIcon}>
+            <MaterialIcons name="receipt-long" size={24} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.serviceTitle}>{t('tracking.link')}</Text>
+            <Text style={styles.serviceSub}>{t('tracking.sub')}</Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={22} color={colors.outline} />
+        </Pressable>
+
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/housekeeping')}

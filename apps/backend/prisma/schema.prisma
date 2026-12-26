@@ -95,6 +95,7 @@ model Stay {
   requests ServiceRequest[]
 
   chatLogs ChatLogs[]
+  devices PushDevice[]
 
   @@index([roomNumber, active])
   @@map("stays")
@@ -213,4 +214,15 @@ model ChatLogs {
 
   @@index([stayId, id])
   @@map("chat_logs")
+}
+
+model PushDevice {
+  token     String @id
+  jti       String @unique
+  stayId    String @map("stay_id")
+  stay      Stay @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+
+  @@index([stayId])
+  @@map("push_devices")
 }

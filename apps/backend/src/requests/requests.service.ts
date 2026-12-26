@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Department, Prisma, RequestStatus, RequestType, RoomStatus, type Staff } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { TrackingGateway } from './tracking.gateway.js';
 import type { UpdateRequestStatusDto } from './dto.js';
 
 export const MAX_REASON = 200;
@@ -76,7 +77,7 @@ export function presentStaffRequest(r: RequestWithDetails) {
 /** Hàng chờ yêu cầu dịch vụ cho Bếp, Buồng phòng, Lễ tân và Quản lý (SCRUM-26). */
 @Injectable()
 export class RequestsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly tracking: TrackingGateway) {}
 
   /**
    * Danh sách yêu cầu lọc theo quyền bộ phận:
@@ -136,7 +137,7 @@ export class RequestsService {
     const id = parseRequestId(rawId);
     const now = new Date();
 
-    await this.prisma.$transaction(async (tx) => {
+    const event = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.serviceRequest.findUnique({
         where: { id },
         include: { assignedTo: { select: { id: true, name: true } } },
@@ -157,12 +158,12 @@ export class RequestsService {
         throw alreadyTaken(latest ?? existing);
       }
 
-      await tx.requestHistory.create({
+      return tx.requestHistory.create({
         data: { requestId: id, status: RequestStatus.IN_PROGRESS, at: now, byId: actor.id },
       });
     });
 
-    // TODO(feature/realtime-push): phát sự kiện Socket.IO khi có nhân viên nhận xử lý
+    await this.tracking.publish(event);
     return this.loadPresented(id);
   }
 
@@ -178,7 +179,7 @@ export class RequestsService {
     const reason = cleanReason(body.reason);
     const now = new Date();
 
-    await this.prisma.$transaction(async (tx) => {
+    const event = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.serviceRequest.findUnique({ where: { id } });
       if (!existing) throw new NotFoundException('Request not found.');
 
@@ -200,7 +201,7 @@ export class RequestsService {
         if (updated.count === 0) {
           throw new ConflictException('Only a task in progress can be completed.');
         }
-        await tx.requestHistory.create({
+        const history = await tx.requestHistory.create({
           data: { requestId: id, status: RequestStatus.COMPLETED, at: now, byId: actor.id, reason: reason || null },
         });
 
@@ -211,7 +212,7 @@ export class RequestsService {
             data: { status: RoomStatus.VACANT },
           });
         }
-        return;
+        return history;
       }
 
       if (body.status === RequestStatus.PENDING) {
@@ -229,10 +230,10 @@ export class RequestsService {
         if (updated.count === 0) {
           throw new ConflictException('Only a task in progress can be released.');
         }
-        await tx.requestHistory.create({
+        const history = await tx.requestHistory.create({
           data: { requestId: id, status: RequestStatus.PENDING, at: now, byId: actor.id, reason: reason || null },
         });
-        return;
+        return history;
       }
 
       if (body.status === RequestStatus.CANCELLED) {
@@ -249,16 +250,16 @@ export class RequestsService {
         if (updated.count === 0) {
           throw new ConflictException('Only an open request can be cancelled.');
         }
-        await tx.requestHistory.create({
+        const history = await tx.requestHistory.create({
           data: { requestId: id, status: RequestStatus.CANCELLED, at: now, byId: actor.id, reason: reason || null },
         });
-        return;
+        return history;
       }
 
       throw new BadRequestException('Invalid request status.');
     });
 
-    // TODO(feature/realtime-push): phát sự kiện Socket.IO khi trạng thái yêu cầu thay đổi
+    await this.tracking.publish(event);
     return this.loadPresented(id);
   }
 
