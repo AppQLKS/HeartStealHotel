@@ -1,5 +1,6 @@
+import { io } from 'socket.io-client';
 import { useCallback, useEffect, useState } from 'react';
-import { api, type ApiError, type Department } from '../api';
+import { api, loadSession, type ApiError, type Department } from '../api';
 import { useStaff } from '../auth';
 import { Icon, initials } from '../components/ui';
 import { useI18n } from '../i18n';
@@ -65,7 +66,7 @@ function formatScheduledTime(iso: string, lang: 'en' | 'vi') {
 
 /**
  * Trang hàng chờ dùng chung cho Bếp (/kitchen) và Buồng phòng (/housekeeping) (SCRUM-26).
- * Tự tải lại mỗi 12 giây (realtime Socket.IO triển khai ở SCRUM-28).
+ * Tải lại khi có sự kiện, dự phòng mỗi 12 giây.
  */
 export default function Queue({ department }: { department: QueueDepartment }) {
   const me = useStaff();
@@ -102,8 +103,20 @@ export default function Queue({ department }: { department: QueueDepartment }) {
     setMessage(null);
     void load(false);
     const timer = window.setInterval(() => void load(true), POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [load]);
+    const socket = io({
+      transports: ['websocket'],
+      auth: { token: loadSession()?.token, queue: department },
+    });
+    const refresh = () => void load(true);
+    socket.on('connect', refresh);
+    socket.on('queue.changed', refresh);
+    return () => {
+      socket.off('connect', refresh);
+      socket.off('queue.changed', refresh);
+      socket.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [load, department]);
 
   const flashRow = (id: number) => {
     setHighlightId(id);

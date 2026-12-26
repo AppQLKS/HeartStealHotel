@@ -1,3 +1,4 @@
+import { KnowledgeService } from '../src/knowledge/knowledge.service.js';
 import { client, createTestApp, resetState } from './app.js';
 import request from 'supertest';
 describe('SCRUM-29 knowledge', () => {
@@ -21,6 +22,7 @@ describe('SCRUM-29 knowledge', () => {
     const { body } = await api.post('/knowledge', data, token).expect(201);
     const path = '/knowledge/' + body.id;
     expect((await api.get('/knowledge', token)).body).toContainEqual(body);
+    const sync = vi.spyOn(app.get(KnowledgeService), 'syncHotel').mockResolvedValue(undefined);
     await request(app.getHttpServer())
       .put('/api' + path)
       .set('Authorization', 'Bearer ' + token)
@@ -29,6 +31,8 @@ describe('SCRUM-29 knowledge', () => {
     expect((await api.get(path, token)).body).toMatchObject({ published: true, content: '07:00' });
     await api.delete(path, token).expect(204);
     await api.get(path, token).expect(404);
+    expect(sync).toHaveBeenCalledTimes(2);
+    sync.mockRestore();
   });
   it('exposes Swagger documentation', async () => {
     const { body } = await api.get('/docs-json').expect(200);

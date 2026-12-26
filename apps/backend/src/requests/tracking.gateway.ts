@@ -22,6 +22,16 @@ export class TrackingGateway implements OnGatewayInit {
   afterInit(server: Server) {
     server.use(async (socket, next) => {
       try {
+        const { queue, token } = socket.handshake.auth;
+        if (queue === 'KITCHEN' || queue === 'HOUSEKEEPING') {
+          const payload = typeof token === 'string' ? await this.auth.verify(token) : null;
+          const staff = payload?.typ === 'staff' ? await this.auth.resolveStaff(payload) : null;
+          if (!staff || ![queue, 'MANAGER', 'RECEPTION'].includes(staff.department)) {
+            return next(new Error('Unauthorized'));
+          }
+          await socket.join('queue:' + queue);
+          return next();
+        }
         const stayId = await this.identify(socket);
         if (!stayId) return next(new Error('Unauthorized'));
         await socket.join('stay:' + stayId);
@@ -32,11 +42,17 @@ export class TrackingGateway implements OnGatewayInit {
     });
   }
 
+  // Only signal invalidation. REST checks current access before returning any data.
+  queueChanged(queue: 'KITCHEN' | 'HOUSEKEEPING') {
+    this.server?.to('queue:' + queue).emit('queue.changed');
+  }
+
   async publish(event: RequestHistory) {
     try {
       const row = await this.db.serviceRequest.findUnique({
-        where: { id: event.requestId }, select: { stayId: true, stay: { select: { active: true } } },
+        where: { id: event.requestId }, select: { type: true, stayId: true, stay: { select: { active: true } } },
       });
+      if (row) this.queueChanged(row.type === 'FOOD' ? 'KITCHEN' : 'HOUSEKEEPING');
       if (!row?.stayId || !row.stay?.active) return;
       const stayId = row.stayId;
       const { id: eventId, status, requestId } = event;
