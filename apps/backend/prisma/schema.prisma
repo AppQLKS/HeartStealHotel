@@ -188,6 +188,8 @@ model HotelKnowledgeBase {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("hotel_knowledge_base")
+}
+
 model KnowledgeSource {
   id        String   @id
   version   Int
