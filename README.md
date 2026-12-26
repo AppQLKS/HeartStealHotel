@@ -75,6 +75,8 @@ docker compose --profile test stop test-db
 ```
 
 Bộ test xóa dữ liệu mẫu sau mỗi lần đặt lại. Vitest yêu cầu `TEST_DATABASE_URL` riêng trên localhost.
+PostgreSQL nhúng cũ (`npm run db:dev`) thiếu extension vector. Dùng Compose hoặc PostgreSQL có pgvector
+cho các migration mới. Dừng DB nhúng trước nếu nó đang chiếm cổng 5433.
 
 Xem [quy trình triển khai](docs/deploy.md) trước khi dùng môi trường ngoài máy cá nhân.
 

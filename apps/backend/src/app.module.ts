@@ -4,6 +4,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { validateEnvironment } from './environment.js';
 import { GuestRequestsModule } from './guest-requests/guest-requests.module.js';
 import { HealthController } from './health/health.controller.js';
+import { KnowledgeService } from './knowledge/knowledge.service.js';
 import { MenuModule } from './menu/menu.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RequestsModule } from './requests/requests.module.js';
@@ -24,6 +25,7 @@ import { StaffModule } from './staff/staff.module.js';
     MenuModule,
     RequestsModule,
   ],
+  providers: [KnowledgeService],
   controllers: [HealthController],
 })
 export class AppModule {}
