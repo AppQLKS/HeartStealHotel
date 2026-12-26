@@ -17,5 +17,5 @@ export async function streamReply(
     if (text) update(text);
     if (done) break;
   }
-  if (!text) throw new Error('empty');
+  if (!text.trim()) throw new Error('empty');
 }

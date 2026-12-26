@@ -24,3 +24,16 @@ test('429', () =>
     streamReply(new Response(null, { status: 429 }), () => {}),
     /busy/,
   ));
+test('empty and whitespace-only responses are not valid answers', async () => {
+  for (const body of ['', '  '])
+    await assert.rejects(
+      streamReply(new Response(body), () => {}),
+      /empty/,
+    );
+});
+test('a failed HTTP response never renders the server error as an answer', async () => {
+  await assert.rejects(
+    streamReply(new Response('error', { status: 503 }), () => assert.fail()),
+    /unavailable/,
+  );
+});

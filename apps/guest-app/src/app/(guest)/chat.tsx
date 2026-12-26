@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetch } from 'expo/fetch';
 import { router } from 'expo-router';
 import { Button, Text, ScrollView, TextInput, View } from 'react-native';
@@ -9,6 +9,11 @@ import { streamReply } from '../../lib/stream';
 type Message = { role: 'user' | 'assistant'; content: string };
 export default function Chat() {
   const { session } = useAuth();
+  return session ? <Conversation key={session.token} token={session.token} /> : null;
+}
+function Conversation({ token }: { token: string }) {
+  const pending = useRef<AbortController | null>(null);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [messages, setMessages] = useState<Message[]>([]),
     [input, setInput] = useState(''),
     [error, show] = useState(''),
@@ -17,15 +22,30 @@ export default function Chat() {
     const ctrl = new AbortController();
     api<Message[]>('/me/chat', { signal: ctrl.signal })
       .then((m) => {
-        if (Array.isArray(m)) setMessages(m);
+        if (ctrl.signal.aborted) return;
+        if (
+          !Array.isArray(m) ||
+          !m.every((x) => x && ['user', 'assistant'].includes(x.role) && typeof x.content === 'string')
+        )
+          throw new Error('history');
+        setMessages(m);
       })
-      .catch(() => show('Chưa tải được lịch sử của phiên này.'))
-      .finally(() => setBusy(false));
-    return () => ctrl.abort();
-  }, [session?.token]);
+      .catch(() => {
+        if (!ctrl.signal.aborted) show('Chưa tải được lịch sử của phiên này.');
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setBusy(false);
+      });
+    return () => {
+      ctrl.abort();
+      pending.current?.abort();
+    };
+  }, []);
   async function send() {
     const message = input.trim();
-    if (!message || busy || !session) return;
+    if (!message || busy || pending.current) return;
+    const ctrl = new AbortController();
+    pending.current = ctrl;
     setBusy(true);
     show('');
     const next: Message[] = [...messages, { role: 'user', content: message }];
@@ -33,7 +53,8 @@ export default function Chat() {
     try {
       const res = await fetch(API_URL + '/api/me/chat', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/json', Accept: 'text/plain' },
+        signal: ctrl.signal,
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'text/plain' },
         body: JSON.stringify({ message }),
       });
       await streamReply(res, (content) => setMessages([...next, { role: 'assistant', content }]));
@@ -46,13 +67,18 @@ export default function Chat() {
           : 'Chatbot chưa sẵn sàng. Hãy thử lại sau.',
       );
     } finally {
+      pending.current = null;
       setBusy(false);
     }
   }
   return (
     <SafeAreaView style={{ flex: 1, padding: 20, gap: 12 }}>
       <Button title="Quay lại" onPress={() => router.back()} />
-      <ScrollView contentContainerStyle={{ gap: 12 }}>
+      <ScrollView
+        ref={scroll}
+        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+        contentContainerStyle={{ gap: 12 }}
+      >
         {messages.map((m, i) => (
           <View
             key={i}
