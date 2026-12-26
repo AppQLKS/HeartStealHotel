@@ -7,10 +7,10 @@ import { useAuth } from '../../lib/auth';
 import { LanguageSwitch, useI18n } from '../../lib/i18n';
 import { colors, radius, space, type } from '../../lib/theme';
 
-/** Trang chủ của khách: lối vào các dịch vụ. Đặt món, chatbot, trả phòng thêm ở các phần sau. */
+/** Trang chủ của khách: lối vào các dịch vụ.  */
 export default function Home() {
   const { session, logout } = useAuth();
-  const { t, fmtDate } = useI18n();
+  const { t, fmtDate, lang } = useI18n();
   if (!session) return null;
   const { guest, room, stay } = session;
 
@@ -63,10 +63,14 @@ export default function Home() {
           <MaterialIcons name="chevron-right" size={22} color={colors.outline} />
         </Pressable>
 
-        <View style={styles.card}>
-          <MaterialIcons name="construction" size={22} color={colors.secondary} />
-          <Text style={styles.cardText}>{t('home.comingSoon')}</Text>
-        </View>
+        <Pressable style={styles.service} onPress={() => router.push('/dining')}>
+          <MaterialIcons name="restaurant" size={24} color={colors.primary} />
+          <Text style={styles.serviceTitle}>{lang === 'vi' ? 'Đặt món' : 'Room service'}</Text>
+        </Pressable>
+        <Pressable style={styles.service} onPress={() => router.push('/chat')}>
+          <MaterialIcons name="chat" size={24} color={colors.primary} />
+          <Text style={styles.serviceTitle}>Chatbot</Text>
+        </Pressable>
 
         <Pressable accessibilityRole="button" onPress={logout} style={({ pressed }) => [styles.signOut, pressed && { opacity: 0.7 }]}>
           <MaterialIcons name="logout" size={18} color={colors.onSurfaceVariant} />
