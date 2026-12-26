@@ -117,6 +117,8 @@ export class AuthService {
   async revoke(jti: string, exp: number) {
     const expiresAt = new Date(exp * 1000);
     await this.prisma.$transaction([
+      this.prisma.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${jti}))::text`,
+      this.prisma.pushDevice.deleteMany({ where: { jti } }),
       this.prisma.revokedToken.deleteMany({ where: { expiresAt: { lt: new Date() } } }),
       this.prisma.revokedToken.upsert({ where: { jti }, create: { jti, expiresAt }, update: {} }),
     ]);

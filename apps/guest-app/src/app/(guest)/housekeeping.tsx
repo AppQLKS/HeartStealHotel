@@ -1,8 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ComponentProps } from 'react';
+import { router } from 'expo-router';
+import { useState, type ComponentProps } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRequests, type Status, type GuestRequest } from '../../lib/requests';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
@@ -20,17 +21,6 @@ const AMENITIES: { id: AmenityId; icon: IconName }[] = [
 ];
 const MAX_NOTE = 200;
 
-type Status = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-interface GuestRequest {
-  id: number;
-  type: 'FOOD' | 'HOUSEKEEPING' | 'AMENITY';
-  status: Status;
-  note: string | null;
-  scheduledFor: string | null;
-  createdAt: string;
-  assignee: string | null;
-  items: { name: string; qty: number; amenity: string | null }[];
-}
 type Created = GuestRequest & { etaMinutes: number | null };
 
 const STATUS_LOOK: Record<Status, { bg: string; fg: string; icon: IconName }> = {
@@ -53,25 +43,9 @@ export default function Housekeeping() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState<Created | null>(null);
-  const [requests, setRequests] = useState<GuestRequest[] | null>(null);
+  const { requests: all, load } = useRequests();
+  const requests = all?.filter(r => r.type !== 'FOOD') ?? null;
   const [refreshing, setRefreshing] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const list = await api<GuestRequest[]>('/me/requests');
-      setRequests(list.filter((r) => r.type !== 'FOOD'));
-    } catch {
-      // 401 -> tự về màn hình nhập mã; lỗi mạng -> giữ danh sách đang có
-      setRequests((prev) => prev ?? []);
-    }
-  }, []);
-
-  // Mỗi lần mở màn hình: tải lại trạng thái yêu cầu
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
 
   if (!session) return null;
   const { room } = session;
