@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
+import { ChatController } from './chat/chat.controller.js';
+import { ChatService } from './chat/chat.service.js';
 import { validateEnvironment } from './environment.js';
 import { GuestRequestsModule } from './guest-requests/guest-requests.module.js';
 import { HealthController } from './health/health.controller.js';
@@ -25,7 +27,7 @@ import { StaffModule } from './staff/staff.module.js';
     MenuModule,
     RequestsModule,
   ],
-  providers: [KnowledgeService],
-  controllers: [HealthController],
+  providers: [KnowledgeService, ChatService],
+  controllers: [HealthController, ChatController],
 })
 export class AppModule {}

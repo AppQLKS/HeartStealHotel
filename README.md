@@ -78,6 +78,7 @@ Bộ test xóa dữ liệu mẫu sau mỗi lần đặt lại. Vitest yêu cầu
 PostgreSQL nhúng cũ (`npm run db:dev`) thiếu extension vector. Dùng Compose hoặc PostgreSQL có pgvector
 cho các migration mới. Dừng DB nhúng trước nếu nó đang chiếm cổng 5433.
 
+Xem [tài liệu tuần 6](docs/week6.md) để chạy bằng PowerShell, nạp tri thức, thử API chat, Socket.IO và FCM.
 Xem [quy trình triển khai](docs/deploy.md) trước khi dùng môi trường ngoài máy cá nhân.
 
 ## Xác thực & phân quyền (JWT + RBAC)
