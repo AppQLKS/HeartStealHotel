@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common';
+import { KnowledgeService } from './knowledge/knowledge.service.js';
 import {
   Body,
   Controller,
@@ -48,7 +50,14 @@ class Article extends Entry {
 @StaffAuth(Department.MANAGER)
 @Controller('knowledge')
 export class KnowledgeController {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly knowledge: KnowledgeService) {}
+
+  private pending = Promise.resolve();
+  private scheduleSync() {
+    this.pending = this.pending.then(() => this.knowledge.syncHotel()).catch(() => {
+      Logger.warn('Knowledge sync failed. Check Gemini configuration and retry knowledge:ingest -- --hotel.', 'KnowledgeController');
+    });
+  }
   @Get()
   @ApiOperation({ summary: 'Danh sách bài viết gồm cả bản nháp' })
   @ApiOkResponse({ type: [Article] })
@@ -58,8 +67,10 @@ export class KnowledgeController {
   @Post()
   @ApiOperation({ summary: 'Tạo nội dung khách sạn' })
   @ApiCreatedResponse({ type: Article })
-  create(@Body() data: Entry) {
-    return this.db.hotelKnowledgeBase.create({ data });
+  async create(@Body() data: Entry) {
+    const row = await this.db.hotelKnowledgeBase.create({ data });
+    if (row.published) this.scheduleSync();
+    return row;
   }
   @Get(':id')
   @ApiOperation({ summary: 'Đọc chi tiết nội dung' })
@@ -76,7 +87,9 @@ export class KnowledgeController {
   @ApiNotFoundResponse()
   async update(@Param('id', ParseIntPipe) id: number, @Body() data: Entry) {
     try {
-      return await this.db.hotelKnowledgeBase.update({ where: { id }, data });
+      const row = await this.db.hotelKnowledgeBase.update({ where: { id }, data });
+      this.scheduleSync();
+      return row;
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') throw new NotFoundException();
       throw e;
@@ -89,5 +102,6 @@ export class KnowledgeController {
   @ApiNotFoundResponse()
   async remove(@Param('id', ParseIntPipe) id: number) {
     if (!(await this.db.hotelKnowledgeBase.deleteMany({ where: { id } })).count) throw new NotFoundException();
+    this.scheduleSync();
   }
 }
