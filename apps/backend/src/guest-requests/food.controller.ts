@@ -1,3 +1,4 @@
+import { TrackingGateway } from '../requests/tracking.gateway.js';
 import { Body, Controller, Post, ConflictException } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
@@ -35,11 +36,11 @@ class Cart {
 
 @Controller()
 export class FoodController {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly tracking: TrackingGateway) {}
   @GuestAuth()
   @Post('me/food')
-  order(@CurrentStay() stay: GuestStay, @Body() cart: Cart) {
-    return this.db.$transaction(async (tx) => {
+  async order(@CurrentStay() stay: GuestStay, @Body() cart: Cart) {
+    const order = await this.db.$transaction(async (tx) => {
       const active = await tx.$queryRaw<
         { id: string }[]
       >`SELECT id FROM stays WHERE id = ${stay.id} AND active AND code_version = ${stay.codeVersion} FOR UPDATE`;
@@ -64,5 +65,7 @@ export class FoodController {
         select: { id: true },
       });
     });
+    this.tracking.queueChanged('KITCHEN');
+    return order;
   }
 }
