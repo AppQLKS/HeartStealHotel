@@ -28,6 +28,20 @@ describe('SCRUM-28 Socket.IO and push routing', () => {
   afterEach(() => { sockets.splice(0).forEach(s => s.disconnect()); vi.restoreAllMocks(); });
   afterAll(() => app.close());
 
+  it('restricts staff queue subscriptions and signals new housekeeping requests', async () => {
+    const subscribe = (token: string) => {
+      const socket = io(url, { auth: { token, queue: 'HOUSEKEEPING' }, transports: ['websocket'], reconnection: false });
+      sockets.push(socket);
+      return socket;
+    };
+    await once(subscribe(await api.staffToken('KT-02')), 'connect_error');
+    const socket = subscribe(await api.staffToken('HK-04'));
+    await once(socket, 'connect');
+    const signal = once(socket, 'queue.changed');
+    await api.post('/me/requests', { type: 'HOUSEKEEPING', service: 'clean_now' }, await api.guestToken('K4R92B')).expect(201);
+    expect(await signal).toEqual([]);
+  });
+
   it('rejects bad or staff tokens', async () => {
     await once(connect('invalid'), 'connect_error');
     await once(connect(await api.staffToken()), 'connect_error');

@@ -1,3 +1,4 @@
+import { TrackingGateway } from '../requests/tracking.gateway.js';
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { GuestStay } from '../auth/auth.types.js';
@@ -10,7 +11,7 @@ import { GuestRequestsService } from './guest-requests.service.js';
 @Controller('me/requests')
 @GuestAuth()
 export class GuestRequestsController {
-  constructor(private readonly requests: GuestRequestsService) {}
+  constructor(private readonly requests: GuestRequestsService, private readonly tracking: TrackingGateway) {}
 
   @Get()
   @ApiOperation({ summary: 'Lịch sử yêu cầu của lượt lưu trú hiện tại', description: 'Mới nhất trước. Không gồm yêu cầu của khách ở trước.' })
@@ -27,7 +28,9 @@ export class GuestRequestsController {
   @ApiCreatedResponse({ type: CreatedGuestRequestDto })
   @ApiBadRequestResponse({ description: 'Dữ liệu không hợp lệ' })
   @ApiConflictResponse({ description: 'Đã có yêu cầu dọn phòng đang chờ' })
-  create(@CurrentStay() stay: GuestStay, @Body() body: CreateGuestRequestDto) {
-    return this.requests.create(stay, body);
+  async create(@CurrentStay() stay: GuestStay, @Body() body: CreateGuestRequestDto) {
+    const result = await this.requests.create(stay, body);
+    this.tracking.queueChanged('HOUSEKEEPING');
+    return result;
   }
 }
