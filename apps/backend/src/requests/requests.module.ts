@@ -8,6 +8,6 @@ import { RequestsService } from './requests.service.js';
 @Module({
   controllers: [RequestsController, DevicesController],
   providers: [RequestsService, TrackingGateway, FirebasePush],
-  exports: [RequestsService],
+  exports: [RequestsService, TrackingGateway],
 })
 export class RequestsModule {}
