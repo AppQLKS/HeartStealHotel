@@ -94,6 +94,9 @@ model Stay {
 
   requests ServiceRequest[]
 
+  chatLogs ChatLogs[]
+  devices PushDevice[]
+
   @@index([roomNumber, active])
   @@map("stays")
 }
@@ -174,4 +177,61 @@ model RevokedToken {
 
   @@index([expiresAt])
   @@map("revoked_tokens")
+}
+
+model HotelKnowledgeBase {
+  id Int @id @default(autoincrement())
+  category String
+  title String
+  content String
+  published Boolean @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("hotel_knowledge_base")
+model KnowledgeSource {
+  id        String   @id
+  version   Int
+  public    Boolean
+  deleted   Boolean
+  updatedAt DateTime @map("updated_at")
+  chunks    KnowledgeChunk[]
+
+  @@map("knowledge_sources")
+}
+
+model KnowledgeChunk {
+  sourceId  String @map("source_id")
+  source    KnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  ordinal   Int
+  text      String
+  model     String
+  embedding Unsupported("vector(768)")
+
+  @@id([sourceId, ordinal])
+  @@map("knowledge_chunks")
+}
+
+// Một dòng cho một cặp hỏi đáp hoàn chỉnh, không lưu câu trả lời dở dang.
+model ChatLogs {
+  id        Int @id @default(autoincrement())
+  stayId    String @map("stay_id")
+  stay      Stay @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String
+  helpful   Boolean?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([stayId, id])
+  @@map("chat_logs")
+}
+
+model PushDevice {
+  token     String @id
+  jti       String @unique
+  stayId    String @map("stay_id")
+  stay      Stay @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+
+  @@index([stayId])
+  @@map("push_devices")
 }

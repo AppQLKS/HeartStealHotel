@@ -1,8 +1,10 @@
+import Knowledge from './pages/Knowledge';
 import { Navigate, Route, Routes } from 'react-router';
 import { RequireRole, RequireStaff } from './auth';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Menu from './pages/Menu';
+import Reports from './pages/Reports';
 import Placeholder from './pages/Placeholder';
 import Queue from './pages/Queue';
 import Rooms from './pages/Rooms';
@@ -46,12 +48,12 @@ export default function App() {
             </RequireRole>
           }
         />
-        <Route path="/knowledge" element={<Placeholder titleKey="nav.knowledge" part="feature/ai-chatbot" />} />
+        <Route path="/knowledge" element={<RequireRole roles={['MANAGER']}><Knowledge /></RequireRole>} />
         <Route
           path="/analytics"
           element={
             <RequireRole roles={['MANAGER']}>
-              <Placeholder titleKey="nav.analytics" part="feature/reports" />
+              <Reports />
             </RequireRole>
           }
         />

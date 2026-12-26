@@ -8,6 +8,7 @@
     "apps/staff-web"
   ],
   "scripts": {
+    "lint": "eslint apps/backend/src apps/backend/test apps/staff-web/src",
     "db:dev": "npm run db:dev -w apps/backend",
     "dev:backend": "npm run start:dev -w apps/backend",
     "dev:web": "npm run dev -w apps/staff-web",
@@ -16,5 +17,14 @@
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "mysql2": "3.27.0",
+    "minimatch@^11": "11.0.27"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "typescript-eslint": "8.77.0"
   }
 }

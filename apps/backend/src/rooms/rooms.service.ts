@@ -106,10 +106,13 @@ export class RoomsService {
     if (!stay) throw new NotFoundException('No active stay in this room.');
     for (let attempt = 0; ; attempt++) {
       try {
-        const updated = await this.prisma.stay.update({
-          where: { id: stay.id },
-          data: { accessCode: generateAccessCode(), codeVersion: { increment: 1 } },
-        });
+        const [updated] = await this.prisma.$transaction([
+          this.prisma.stay.update({
+            where: { id: stay.id, active: true },
+            data: { accessCode: generateAccessCode(), codeVersion: { increment: 1 } },
+          }),
+          this.prisma.pushDevice.deleteMany({ where: { stayId: stay.id } }),
+        ]);
         return { accessCode: formatCode(updated.accessCode!) };
       } catch (e) {
         if (isUniqueViolation(e) && attempt < 5) continue;
@@ -137,6 +140,7 @@ export class RoomsService {
         data: { active: false, accessCode: null, checkoutRequested: false, checkedOutAt: at, checkedOutById: actor.id },
       });
       if (!closed.count) throw new NotFoundException('No active stay in this room.');
+      await tx.pushDevice.deleteMany({ where: { stayId: stay.id } });
 
       const open = await tx.serviceRequest.findMany({
         where: { stayId: stay.id, status: { in: [RequestStatus.PENDING, RequestStatus.IN_PROGRESS] } },

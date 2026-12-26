@@ -19,7 +19,7 @@ export const NAV: NavItem[] = [
   { to: '/kitchen', label: 'nav.kitchen', icon: 'restaurant', roles: ['KITCHEN', 'RECEPTION', 'MANAGER'] },
   { to: '/menu', label: 'nav.menu', icon: 'menu_book', roles: ['MANAGER', 'RECEPTION'] },
   { to: '/housekeeping', label: 'nav.housekeeping', icon: 'cleaning_services', roles: ['HOUSEKEEPING', 'RECEPTION', 'MANAGER'] },
-  { to: '/knowledge', label: 'nav.knowledge', icon: 'auto_awesome' },
+  { to: '/knowledge', label: 'nav.knowledge', icon: 'auto_awesome', roles: ['MANAGER'] },
   { to: '/analytics', label: 'nav.analytics', icon: 'bar_chart', roles: ['MANAGER'] },
   { to: '/staff', label: 'nav.staff', icon: 'badge', roles: ['MANAGER'] },
 ];
