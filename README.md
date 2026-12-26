@@ -20,11 +20,12 @@ apps/
 Yêu cầu Node.js 22.12 trở lên.
 
 ```bash
-npm install                                   # backend + staff-web
-cp apps/backend/.env.example apps/backend/.env
+# Tạo file cấu hình nếu chưa có. Giữ nguyên .env đã thiết lập.
+cp -n apps/backend/.env.example apps/backend/.env
+npm ci                                        # backend + staff-web
 
-# Terminal 1 – CSDL: Postgres nhúng (không cần cài Postgres/Docker). Dùng Neon thì bỏ qua, chỉ cần sửa DATABASE_URL.
-npm run db:dev
+# CSDL mới có pgvector (Docker Compose). Không dùng DB nhóm cho seed/test.
+docker compose up -d --wait db
 
 # Lần đầu (terminal khác): tạo bảng + dữ liệu mẫu
 npm run db:deploy -w apps/backend
@@ -61,13 +62,24 @@ Tạo project trên [neon.tech](https://neon.tech), copy connection string vào 
 DATABASE_URL=postgresql://<user>:<password>@<host>.neon.tech/<db>?sslmode=require
 ```
 
-rồi chạy `npm run db:deploy -w apps/backend` và `npm run db:seed -w apps/backend`.
+Chỉ chạy migration trên nhánh DB dev riêng đã kiểm tra. Seed sẽ xóa dữ liệu, chỉ dùng trên DB mẫu cục bộ.
 
 ## Test
 
 ```bash
-npm test     # test e2e backend (Vitest + Supertest) trên CSDL trong DATABASE_URL
+docker compose --profile test up -d --wait test-db
+export TEST_DATABASE_URL=postgresql://postgres:ephemeral@127.0.0.1:55476/heartsteal_test
+DATABASE_URL="$TEST_DATABASE_URL" npm run db:deploy -w apps/backend
+npm test
+docker compose --profile test stop test-db
 ```
+
+Bộ test xóa dữ liệu mẫu sau mỗi lần đặt lại. Vitest yêu cầu `TEST_DATABASE_URL` riêng trên localhost.
+PostgreSQL nhúng cũ (`npm run db:dev`) thiếu extension vector. Dùng Compose hoặc PostgreSQL có pgvector
+cho các migration mới. Dừng DB nhúng trước nếu nó đang chiếm cổng 5433.
+
+Xem [tài liệu tuần 6](docs/week6.md) để chạy bằng PowerShell, nạp tri thức, thử API chat, Socket.IO và FCM.
+Xem [quy trình triển khai](docs/deploy.md) trước khi dùng môi trường ngoài máy cá nhân.
 
 ## Xác thực & phân quyền (JWT + RBAC)
 

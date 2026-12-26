@@ -1,0 +1,34 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: heartsteal
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d heartsteal"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+
+  test-db:
+    image: pgvector/pgvector:pg16
+    profiles: [test]
+    ports:
+      - "127.0.0.1:55476:5432"
+    environment:
+      POSTGRES_DB: heartsteal_test
+      POSTGRES_PASSWORD: ephemeral
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d heartsteal_test"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  dev-data: {}

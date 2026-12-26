@@ -52,7 +52,9 @@ export default function Login() {
   };
 
   useEffect(() => {
-    if (qrCode.length === LENGTH && session === null) void signIn(qrCode);
+    if (qrCode.length !== LENGTH || session !== null) return;
+    const timer = setTimeout(() => void signIn(qrCode), 0);
+    return () => clearTimeout(timer);
   }, [qrCode, session === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (session === undefined) {
