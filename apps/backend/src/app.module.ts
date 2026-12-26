@@ -1,3 +1,4 @@
+import { KnowledgeController } from './knowledge.controller.js';
 import { ReportsController } from './reports.controller.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -21,6 +22,6 @@ import { StaffModule } from './staff/staff.module.js';
     MenuModule,
     RequestsModule,
   ],
-  controllers: [HealthController, ReportsController],
+  controllers: [HealthController, ReportsController, KnowledgeController],
 })
 export class AppModule {}

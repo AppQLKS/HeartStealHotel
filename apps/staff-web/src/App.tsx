@@ -1,3 +1,4 @@
+import Knowledge from './pages/Knowledge';
 import { Navigate, Route, Routes } from 'react-router';
 import { RequireRole, RequireStaff } from './auth';
 import Layout from './components/Layout';
@@ -47,7 +48,7 @@ export default function App() {
             </RequireRole>
           }
         />
-        <Route path="/knowledge" element={<Placeholder titleKey="nav.knowledge" part="feature/ai-chatbot" />} />
+        <Route path="/knowledge" element={<RequireRole roles={['MANAGER']}><Knowledge /></RequireRole>} />
         <Route
           path="/analytics"
           element={
