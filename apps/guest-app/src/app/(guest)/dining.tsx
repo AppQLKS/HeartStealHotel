@@ -3,22 +3,17 @@ import { router } from 'expo-router';
 import { Button, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '../../lib/api';
+import { useRequests } from '../../lib/requests';
 import { colors } from '../../lib/theme';
 import { useI18n } from '../../lib/i18n';
 type Item = { id: string; name: string; price: number; category: string };
-type Order = {
-  id: number;
-  type: string;
-  status: string;
-  note: string | null;
-  items: { name: string; qty: number; price: number }[];
-};
 const money = (v: number) => '$' + v.toFixed(2);
 export default function Dining() {
   const { lang } = useI18n();
   const vi = lang === 'vi';
-  const [menu, setMenu] = useState<Item[]>([]),
-    [orders, setOrders] = useState<Order[]>([]);
+  const [menu, setMenu] = useState<Item[]>([]);
+  const { requests, load, offline } = useRequests();
+  const orders = requests?.filter((r) => r.type === 'FOOD') ?? [];
   const [search, find] = useState(''),
     [category, filter] = useState(''),
     [note, setNote] = useState('');
@@ -28,29 +23,28 @@ export default function Dining() {
   const cart = menu.filter((i) => qty[i.id] > 0);
   const total = cart.reduce((s, i) => s + Math.round(i.price * 100) * qty[i.id], 0) / 100;
   const reload = async () => {
-    const [b, m] = await Promise.allSettled([api<Order[]>('/me/requests'), api<Item[]>('/menu?available=true')]);
-    if (b.status === 'fulfilled') setOrders(b.value.filter((o) => o.type === 'FOOD'));
-    if (m.status === 'fulfilled') setMenu(m.value);
-    if (b.status === 'rejected' || m.status === 'rejected')
-      show(vi ? 'Không tải được dữ liệu. Hãy thử lại.' : 'Could not load data. Retry.');
+    await Promise.all([
+      load(),
+      api<Item[]>('/menu?available=true')
+        .then(setMenu)
+        .catch(() => {
+          const error = vi ? 'Không tải được thực đơn. Hãy thử lại.' : 'Could not load menu. Retry.';
+          show((previous) => previous ? previous + ' ' + error : error);
+        }),
+    ]);
   };
   useEffect(() => {
     const ac = new AbortController();
-    Promise.all([
-      api<Item[]>('/menu?available=true', { signal: ac.signal }),
-      api<Order[]>('/me/requests', { signal: ac.signal }),
-    ])
-      .then(([m, o]) => {
-        if (!ac.signal.aborted) {
-          setMenu(m);
-          setOrders(o.filter((r) => r.type === 'FOOD'));
-        }
+    void load();
+    api<Item[]>('/menu?available=true', { signal: ac.signal })
+      .then((m) => {
+        if (!ac.signal.aborted) setMenu(m);
       })
       .catch(() => {
         if (!ac.signal.aborted) show(vi ? 'Không tải được dữ liệu.' : 'Could not load data.');
       });
     return () => ac.abort();
-  }, [vi]);
+  }, [load, vi]);
   async function send() {
     if (busy) return;
     setBusy(true);
@@ -151,6 +145,9 @@ export default function Dining() {
         />
         {!!message && <Text>{message}</Text>}
         <Text style={title}>{vi ? 'Lịch sử đặt món' : 'Order history'}</Text>
+        {offline && (
+          <Text>{vi ? 'Lịch sử có thể chưa cập nhật. Hãy tải lại.' : 'Order history may be outdated. Refresh to retry.'}</Text>
+        )}
         {orders.map((r) => (
           <View key={r.id} style={input}>
             <Text>
@@ -158,7 +155,7 @@ export default function Dining() {
             </Text>
             {r.items.map((i, n) => (
               <Text key={n}>
-                {i.qty} × {i.name} · {money(i.price * i.qty)}
+                {i.qty} × {i.name} {i.price !== null && '· ' + money(i.price * i.qty)}
               </Text>
             ))}
             <Text>{r.note}</Text>

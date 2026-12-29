@@ -14,7 +14,7 @@ export interface GuestRequest {
   scheduledFor: string | null;
   createdAt: string;
   assignee: string | null;
-  items: { name: string; qty: number; amenity: string | null }[];
+  items: { name: string; qty: number; amenity: string | null; price: number | null }[];
   history: { at: string; status: Status }[];
 }
 
